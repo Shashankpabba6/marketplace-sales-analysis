@@ -14,7 +14,8 @@ nexts as (
 select
     case when f.first_in_sale then 'first order in festive sale' else 'first order outside sale' end as cohort,
     count(*)                                                                         as customers,
-    round(avg((n.second_at <= f.first_at + interval 90 day)::int), 4)                as repeat_90d,
+    -- coalesce matters: customers with no 2nd order give NULL, and avg() would silently drop them
+    round(avg(coalesce(n.second_at <= f.first_at + interval 90 day, false)::int), 4) as repeat_90d,
     round(median(date_diff('day', f.first_at, n.second_at)), 0)                       as median_days_to_2nd
 from firsts f
 left join nexts n using (customer_id)
